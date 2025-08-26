@@ -1,0 +1,46 @@
+{
+  "name": "pcf-project",
+  "version": "1.0.0",
+  "description": "Project containing your PowerApps Component Framework (PCF) control.",
+  "scripts": {
+    "build:css": "tailwindcss -i ./InternalLeaderboard/css/tailwind-input.css -o ./InternalLeaderboard/css/tailwind.css --minify",
+    "build": "npm run build:css && pcf-scripts build",
+    "clean": "pcf-scripts clean",
+    "lint": "pcf-scripts lint",
+    "lint:fix": "pcf-scripts lint fix",
+    "rebuild": "pcf-scripts rebuild",
+    "start": "pcf-scripts start",
+    "start:watch": "pcf-scripts start watch",
+    "refreshTypes": "pcf-scripts refreshTypes"
+  },
+  "dependencies": {
+    "@fluentui/react": "^8.123.4",
+    "@fluentui/react-components": "^9.69.0",
+    "@fluentui/style-utilities": "^8.12.3",
+    "@fluentui/theme": "^2.6.67",
+    "framer-motion": "^4.1.17",
+    "lucide-react": "^0.263.0",
+    "react": "16.14.0",
+    "react-dom": "16.14.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.1",
+    "@microsoft/eslint-plugin-power-apps": "^0.2.51",
+    "@types/powerapps-component-framework": "^1.3.16",
+    "@types/react": "^16.14.60",
+    "@types/react-dom": "^16.9.24",
+    "autoprefixer": "^10.4.21",
+    "browserslist": "^4.25.3",
+    "caniuse-lite": "^1.0.30001737",
+    "eslint-plugin-promise": "^7.1.0",
+    "eslint-plugin-react": "^7.37.2",
+    "globals": "^15.15.0",
+    "pcf-scripts": "^1",
+    "pcf-start": "^1",
+    "postcss": "^8.5.6",
+    "react": "^16.14.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0"
+  }
+}
