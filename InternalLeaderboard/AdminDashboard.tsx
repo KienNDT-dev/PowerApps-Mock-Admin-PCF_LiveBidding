@@ -2,6 +2,7 @@ import * as React from "react";
 import { Card } from "@fluentui/react-components";
 import { Users, TrendingUp, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import Countdown from "react-countdown";
 import "./css/tailwind.css";
 
 // Initial mock bid data
@@ -22,7 +23,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const [bids, setBids] = React.useState(initialBids);
 
-  // 🔥 Simulate live bidding updates
+  // 🔥 Simulate bid updates
   React.useEffect(() => {
     const addTimer = setTimeout(() => {
       setBids((prev) => [
@@ -48,8 +49,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
   }, []);
 
-  // Sort by amount ascending to determine ranking
+  // Rank: lower amount = higher rank
   const rankedBids = [...bids].sort((a, b) => a.amount - b.amount);
+
+  // Mock deadline (5 min from now)
+  const deadline = new Date(Date.now() + 5 * 60 * 1000);
 
   return (
     <div
@@ -62,43 +66,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <TrendingUp size={22} className="text-accent" />
           Admin Live Dashboard
         </h1>
-
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-sm text-text-primary/70">
-            <Clock size={16} />
-            {isExpired ? (
-              <span className="text-error font-medium">Ended</span>
-            ) : (
-              <span className="text-success font-medium">Ongoing</span>
-            )}
-          </div>
+        <div className="flex items-center gap-1.5 text-sm text-text-primary/70">
+          <Clock size={16} />
+          {isExpired ? (
+            <span className="text-error font-medium">Ended</span>
+          ) : (
+            <span className="text-success font-medium">Ongoing</span>
+          )}
         </div>
       </div>
 
-      {/* Participants Card */}
-      <Card className="p-6 shadow-md rounded-lg bg-white border border-neutral-200 text-center mb-8">
-        <div className="flex flex-col items-center">
-          <Users size={28} className="text-primary mb-2" />
-          <p className="text-sm text-text-primary/70">Online Participants</p>
-          <p className="text-4xl font-extrabold text-primary mt-1">
-            {totalViewers}
+      {/* Row 1: Deadline + Countdown */}
+      <div className="grid grid-cols-2 gap-6 mb-8">
+        {/* Deadline */}
+        <Card className="p-6 shadow-md rounded-lg bg-white border border-neutral-200 flex flex-col justify-center">
+          <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2 mb-2">
+            <Clock size={18} className="text-primary" />
+            Submission Deadline
+          </h2>
+          <p className="text-xl font-bold text-primary">
+            {deadline.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </p>
-        </div>
-      </Card>
+        </Card>
 
-      {/* Leaderboard Section */}
+        {/* Countdown */}
+        <Card className="p-6 shadow-md rounded-lg bg-white border border-neutral-200 flex flex-col justify-center items-center">
+          <Countdown
+            date={deadline}
+            renderer={({ days, hours, minutes, seconds, completed }) => {
+              if (completed) {
+                return (
+                  <span className="text-error font-semibold">
+                    Bidding Ended
+                  </span>
+                );
+              }
+              return (
+                <div className="flex gap-3">
+                  {[
+                    { label: "Days", value: days },
+                    { label: "Hrs", value: hours },
+                    { label: "Min", value: minutes },
+                    { label: "Sec", value: seconds },
+                  ].map((unit) => (
+                    <div
+                      key={unit.label}
+                      className="flex flex-col items-center px-3 py-2 rounded-md bg-neutral-200 min-w-[60px]"
+                    >
+                      <span className="text-lg font-extrabold text-primary">
+                        {unit.value}
+                      </span>
+                      <span className="text-[11px] uppercase tracking-wide text-text-primary/70">
+                        {unit.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              );
+            }}
+          />
+        </Card>
+      </div>
+
+      {/* Row 2: Leaderboard + Online participants inline */}
       <Card className="p-6 shadow-md rounded-lg bg-white border border-neutral-200">
-        <h2 className="text-lg font-semibold mb-3 text-text-primary flex items-center gap-2">
-          <TrendingUp size={18} className="text-accent" />
-          Live Leaderboard (Read-only)
-        </h2>
+        <div className="flex items-center justify-between mb-6">
+          {/* Left: Leaderboard title */}
+          <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2">
+            <TrendingUp size={18} className="text-accent" />
+            Live Leaderboard (Read-only)
+          </h2>
+          {/* Right: Participants summary */}
+          <div className="flex flex-col items-center">
+            <Users size={28} className="text-primary mb-1" />
+            <p className="text-xs text-text-primary/70">Participants Online</p>
+            <p className="text-xl font-extrabold text-primary">
+              {totalViewers}
+            </p>
+          </div>
+        </div>
 
+        {/* Leaderboard list */}
         <div className="max-h-[250px] overflow-y-auto pr-2 space-y-2">
           <AnimatePresence>
             {rankedBids.map((bid, index) => (
               <motion.div
                 key={bid.bidId}
-                layout // 👈 enables smooth reordering in v4
+                layout
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
