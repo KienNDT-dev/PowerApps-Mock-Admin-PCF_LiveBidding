@@ -1,7 +1,7 @@
-import axios, { AxiosInstance, AxiosResponse } from "axios";
+import axios from "axios";
 
-const axiosInstance: AxiosInstance = axios.create({
-  baseURL: "https://jsonplaceholder.typicode.com",
+const axiosInstance = axios.create({
+  baseURL: "http://localhost:5000/api",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
@@ -9,26 +9,8 @@ const axiosInstance: AxiosInstance = axios.create({
 });
 
 axiosInstance.interceptors.response.use(
-  (response: AxiosResponse) => response,
-  (error: unknown) => {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "isAxiosError" in error &&
-      (error as any).isAxiosError
-    ) {
-      const err = error as any;
-      if (err.response) {
-        console.error("API Error:", err.response.status, err.response.data);
-      } else if (err.request) {
-        console.error("No response received:", err.request);
-      } else {
-        console.error("Axios setup error:", err.message);
-      }
-    } else {
-      console.error("Unknown error:", error);
-    }
-    // Ensure the rejection reason is always an Error object
+  (response) => response,
+  (error) => {
     return Promise.reject(
       error instanceof Error
         ? error

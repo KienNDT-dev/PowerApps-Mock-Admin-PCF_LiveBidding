@@ -24,3 +24,5 @@
 
 # Ignore Solutions folder
 /InternalLeaderboard/Solutions
+
+.env

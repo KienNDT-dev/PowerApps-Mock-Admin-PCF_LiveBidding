@@ -3,43 +3,49 @@ import { Card } from "@fluentui/react-components";
 import { Users, TrendingUp, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Countdown from "react-countdown";
-import axios from "axios";
+import { adminLogin, fetchBidsByPackage } from "./services/api";
 import "./css/tailwind.css";
-
-interface ApiPost {
-  id: number;
-  title: string;
-}
+import { GetBidsResponse } from "./types/getBidsResponse";
 
 interface AdminDashboardProps {
   totalViewers?: number;
   isExpired?: boolean;
 }
 
+const ADMIN_SECRET =
+  "90b7de3185c579742225549e351cf99c3ee51e961af5562d37ab0f5fd1d64b63";
+const BID_PACKAGE_ID = "5632618a-d571-f011-b4cd-6045bd5aafbe";
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   totalViewers = 12,
   isExpired = false,
 }) => {
   const [bids, setBids] = React.useState<any[]>([]);
+  const [bidPackage, setBidPackage] = React.useState<
+    GetBidsResponse["bidPackage"] | null
+  >(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string>("");
 
-  // Fetch mock API data
   React.useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const res = await axios.get<ApiPost[]>(
-          "https://jsonplaceholder.typicode.com/posts?_limit=3"
+        const token = await adminLogin(ADMIN_SECRET);
+        console.log("Admin login success:", token);
+
+        const data = await fetchBidsByPackage(BID_PACKAGE_ID);
+        setBids(
+          data.bids.map((b: any) => ({
+            bidId: b.cr97b_commoditybidid,
+            contractorAlias: b.cr97b_name,
+            amount: b.cr97b_unitprice,
+          }))
         );
-        const mapped = res.data.map((p, idx) => ({
-          bidId: String(p.id),
-          contractorAlias: p.title.slice(0, 15),
-          amount: 30000000 + idx * 1000000,
-        }));
-        setBids(mapped);
+        setBidPackage(data.bidPackage);
       } catch (err: any) {
         setError(err.message ?? "Failed to fetch API");
+        console.error("API error:", err);
       } finally {
         setLoading(false);
       }
@@ -48,23 +54,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, []);
 
   const rankedBids = [...bids].sort((a, b) => a.amount - b.amount);
-  const deadline = new Date(Date.now() + 5 * 60 * 1000);
+
+  const deadline = bidPackage?.cr97b_submissiondeadline
+    ? new Date(bidPackage.cr97b_submissiondeadline)
+    : new Date(Date.now() + 5 * 60 * 1000);
 
   return (
     <div
       id="pcf-root"
       className="w-full h-full flex items-center justify-center bg-neutral-50"
     >
-      {/* Inner container */}
-      <div className="w-full h-full max-w-5xl max-h-[90vh] p-6 bg-white rounded-xl shadow-sm flex flex-col">
+      {/* Container */}
+      <div className="w-full h-full max-w-6xl max-h-[92vh] p-6 bg-white rounded-2xl shadow-md flex flex-col border border-neutral-200">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6 shrink-0">
+        <div className="flex items-center justify-between mb-6 shrink-0 border-b border-neutral-200 pb-3">
           <h1 className="text-2xl font-bold text-primary flex items-center gap-2">
             <TrendingUp size={22} className="text-accent" />
-            Admin Live Dashboard 2
+            Admin Live Dashboard
           </h1>
-          <div className="flex items-center gap-1.5 text-sm text-text-primary/70">
-            <Clock size={16} />
+          <div className="flex items-center gap-1.5 text-sm">
+            <Clock size={16} className="text-primary" />
             {isExpired ? (
               <span className="text-error font-medium">Ended</span>
             ) : (
@@ -73,34 +82,68 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
 
-        {/* Row 1: Deadline + Countdown */}
-        <div className="grid grid-cols-2 gap-6 mb-6 shrink-0">
-          <Card className="p-6 shadow-md rounded-lg bg-white border border-neutral-200 flex flex-col justify-center">
-            <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2 mb-2">
+        {/* Row 1: Info + Deadline + Countdown */}
+        <div className="grid grid-cols-3 gap-6 mb-6 shrink-0">
+          {/* Package Info */}
+          <Card className="p-5 shadow-sm rounded-lg bg-white border border-neutral-200 flex flex-col justify-center">
+            <h2 className="text-lg font-semibold text-primary mb-3">
+              Package Info
+            </h2>
+            {bidPackage ? (
+              <div className="space-y-1 text-sm">
+                <p>
+                  <span className="font-medium text-primary">Name:</span>{" "}
+                  {bidPackage.cr97b_name}
+                </p>
+                <p>
+                  <span className="font-medium text-primary">Code:</span>{" "}
+                  {bidPackage.cr97b_bidpackagecode}
+                </p>
+                <p>
+                  <span className="font-medium text-primary">Estimate:</span>{" "}
+                  {bidPackage.cr97b_priceestimate?.toLocaleString("vi-VN")} VND
+                </p>
+                <p>
+                  <span className="font-medium text-primary">Description:</span>{" "}
+                  {bidPackage.cr97b_description}
+                </p>
+              </div>
+            ) : (
+              <span className="text-neutral-400 text-sm">Loading...</span>
+            )}
+          </Card>
+
+          {/* Deadline */}
+          <Card className="p-5 shadow-sm rounded-lg bg-white border border-neutral-200 flex flex-col justify-center text-center">
+            <h2 className="text-lg font-semibold text-primary flex items-center gap-2 mb-2 justify-center">
               <Clock size={18} className="text-primary" />
               Submission Deadline
             </h2>
-            <p className="text-xl font-bold text-primary">
-              {deadline.toLocaleTimeString([], {
+            <p className="text-lg font-bold text-primary">
+              {deadline.toLocaleString("vi-VN", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
                 hour: "2-digit",
                 minute: "2-digit",
               })}
             </p>
           </Card>
 
-          <Card className="p-6 shadow-md rounded-lg bg-white border border-neutral-200 flex flex-col justify-center items-center">
+          {/* Countdown */}
+          <Card className="p-5 shadow-sm rounded-lg bg-white border border-neutral-200 flex flex-col justify-center items-center">
             <Countdown
               date={deadline}
               renderer={({ days, hours, minutes, seconds, completed }) => {
                 if (completed) {
                   return (
-                    <span className="text-error font-semibold">
+                    <span className="text-error font-semibold text-lg">
                       Bidding Ended
                     </span>
                   );
                 }
                 return (
-                  <div className="flex gap-3">
+                  <div className="flex gap-2">
                     {[
                       { label: "Days", value: days },
                       { label: "Hrs", value: hours },
@@ -109,12 +152,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ].map((unit) => (
                       <div
                         key={unit.label}
-                        className="flex flex-col items-center px-3 py-2 rounded-md bg-neutral-200 min-w-[60px]"
+                        className="flex flex-col items-center px-3 py-2 rounded-md bg-neutral-100 min-w-[55px]"
                       >
-                        <span className="text-lg font-extrabold text-primary">
+                        <span className="text-lg font-bold text-primary">
                           {unit.value}
                         </span>
-                        <span className="text-[11px] uppercase tracking-wide text-text-primary/70">
+                        <span className="text-[11px] uppercase tracking-wide text-neutral-500">
                           {unit.label}
                         </span>
                       </div>
@@ -127,34 +170,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Row 2: Leaderboard */}
-        <Card className="p-6 shadow-md rounded-lg bg-white border border-neutral-200 flex flex-col flex-1 overflow-hidden">
+        <Card className="p-6 shadow-sm rounded-lg bg-white border border-neutral-200 flex flex-col flex-1 overflow-hidden">
           <div className="flex items-center justify-between mb-4 shrink-0">
-            <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-primary flex items-center gap-2">
               <TrendingUp size={18} className="text-accent" />
-              Live Leaderboard (from API)
+              Live Leaderboard
             </h2>
             <div className="flex flex-col items-center">
-              <Users size={28} className="text-primary mb-1" />
-              <p className="text-xs text-text-primary/70">
-                Participants Online
-              </p>
-              <p className="text-xl font-extrabold text-primary">
-                {totalViewers}
-              </p>
+              <Users size={26} className="text-primary mb-1" />
+              <p className="text-xs text-neutral-500">Participants Online</p>
+              <p className="text-lg font-bold text-primary">{totalViewers}</p>
             </div>
           </div>
 
           {/* Leaderboard List */}
           <div className="flex-1 overflow-y-auto pr-2 space-y-2">
             {loading && (
-              <div className="text-center text-sm text-text-primary/70 py-4">
+              <div className="text-center text-sm text-neutral-500 py-4">
                 Loading bids...
               </div>
             )}
             {error && (
-              <div className="text-center text-sm text-error py-4">
-                Error: {error}
-              </div>
+              <div className="text-center text-sm text-error py-4">{error}</div>
             )}
             {!loading && !error && (
               <AnimatePresence>
@@ -165,18 +202,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.5 }}
-                    className="flex items-center justify-between p-3 rounded-lg border bg-neutral-100 hover:shadow-md transition"
+                    transition={{ duration: 0.4 }}
+                    className="flex items-center justify-between p-3 rounded-lg border bg-neutral-100 hover:bg-neutral-200 transition"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-sm font-bold text-primary">
                         #{index + 1}
                       </span>
-                      <span className="text-text-primary">
+                      <span className="text-neutral-700">
                         {bid.contractorAlias}
                       </span>
                     </div>
-                    <div className="text-sm font-semibold text-text-primary">
+                    <div className="text-sm font-semibold text-neutral-700">
                       {bid.amount.toLocaleString("vi-VN")} VND
                     </div>
                   </motion.div>
